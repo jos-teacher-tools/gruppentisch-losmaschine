@@ -77,6 +77,20 @@ textarea{min-height:110px;resize:vertical}
 .glabel .gn{background:var(--gc,#6b7385);color:#fff;border-radius:999px;padding:1px 12px}
 .glabel .gc{color:var(--muted);font-size:15px;font-weight:600}
 .unused .glabel .gn{background:#aab1bf}
+/* Expertenpuzzle */
+.glabel .pzsw{font:inherit;font-size:15px;font-weight:700;padding:1px 10px;border-radius:999px;border:2px solid var(--gc,#6b7385);background:#fff;color:var(--gc,#6b7385);cursor:pointer}
+.glabel .pzsw:hover{background:var(--gc,#6b7385);color:#fff}
+.unused .glabel .pzsw{border-color:#aab1bf;color:#8a93a6}
+.card .code{position:absolute;top:2px;left:6px;font-size:16px;font-weight:800;color:var(--gc,#6b7385);line-height:1.1;transform:rotate(var(--cr,0deg))}
+#unplaced .card .code{font-size:12px}
+.pzview .card .pin{display:none}
+#pzTools{display:none;gap:6px;align-items:center}
+#pzTools.show{display:inline-flex}
+.seg{display:inline-flex}
+.seg button{border-radius:0;font-weight:600}
+.seg button:first-child{border-radius:6px 0 0 6px}
+.seg button:last-child{border-radius:0 6px 6px 0;border-left:none}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .editing .gtable .dk,.editing .glabel{cursor:move}
 .editing .gtable .dk{box-shadow:inset 0 0 0 2px var(--deskb),0 0 0 3px rgba(47,91,211,.35)}
 .editing .gtable .dk.ld{box-shadow:inset 0 0 0 2px var(--deskb),0 0 0 3px rgba(217,130,43,.6)}
@@ -170,7 +184,7 @@ body.dragging #drop{border-color:var(--accent);background:#f0f4ff}
 @media(max-width:900px){#main{flex-direction:column}#side{width:auto;border-left:none;border-top:1px solid var(--line)}#stageWrap{min-height:60vh}}
 @media print{
   @page{size:A4 landscape;margin:8mm}
-  header,#side,.desktools{display:none!important}
+  header,#side,.desktools,.glabel .pzsw{display:none!important}
   body{background:#fff}
   #printTitle{display:block;font-size:18px;font-weight:700;margin:0 0 6px}
   #stageWrap{overflow:visible;padding:0}
@@ -182,9 +196,19 @@ body.dragging #drop{border-color:var(--accent);background:#f0f4ff}
   <div class="bar">
     <span class="title">👥 Gruppentisch-Losmaschine</span>
     <button class="primary big" id="btnDraw" title="Alle nicht fixierten Schüler/innen zufällig auf die Gruppen verteilen (Taste Enter)">🎲 Gruppen losen</button>
-    <label for="useGroups" class="small">Gruppen:</label>
+    <label for="useGroups" class="small" id="useGroupsLbl">Gruppen:</label>
     <select id="useGroups" title="Wie viele Gruppentische sollen besetzt werden?"></select>
     <button id="btnClearSeats" title="Alle nicht fixierten Schüler/innen von den Tischen nehmen">↺ Tische leeren</button>
+    <span class="sep"></span>
+    <button id="btnPuzzle" title="Expertenpuzzle: Jede/r bekommt einen Code wie A3. Buchstabe = Stammgruppe, Zahl = Expertengruppe.">🧩 Expertenpuzzle</button>
+    <span id="pzTools">
+      <span class="seg" role="group" aria-label="Ansicht">
+        <button id="pzHome" title="Alle sitzen in ihrer Stammgruppe (A, B, C …)">Stammgruppen A B C</button>
+        <button id="pzExp" title="Alle wechseln in ihre Expertengruppe (1, 2, 3 …)">Expertengruppen 1 2 3</button>
+      </span>
+      <label for="pzTopics" class="small">Themen:</label>
+      <select id="pzTopics" title="Wie viele Themen (= Expertengruppen) gibt es?"></select>
+    </span>
     <span class="sep"></span>
     <button id="btnEdit" title="Gruppentische und Pult verschieben, drehen, hinzufügen, löschen">✏️ Raum bearbeiten</button>
     <span id="editTools" style="display:none" class="bar">
@@ -274,6 +298,7 @@ body.dragging #drop{border-color:var(--accent);background:#f0f4ff}
       <p class="small muted" style="margin:0">
         <b>Losen:</b> „Gruppen losen“ verteilt alle anwesenden Schüler/innen zufällig und möglichst gleichmäßig auf die Gruppentische und hält dabei die Regeln ein. Unter <b>Gruppen</b> lässt sich einstellen, wie viele Tische besetzt werden.<br>
         <b>Von Hand:</b> Namenskarte ziehen = Platz tauschen · 📌 = Platz beim nächsten Losen behalten · Karte nach „Ohne Platz“ ziehen = vom Tisch nehmen.<br>
+        <b>🧩 Expertenpuzzle:</b> Knopf oben einschalten, dann „Gruppen losen“. Jede/r bekommt einen Code wie <b>A3</b>: Buchstabe = Stammgruppe, Zahl = Thema bzw. Expertengruppe. Anzahl der Stammgruppen (oben „Stammgruppen“) und Themen wählt das Tool automatisch passend zur Klasse, beides lässt sich auch selbst einstellen. Ein Klick auf ein Gruppenschild am Tisch (⇄) oder oben auf „Expertengruppen“ setzt alle in ihre Expertengruppe: Alle mit der 1 gehen an Tisch 1, alle mit der 2 an Tisch 2 usw. Noch ein Klick, und alle sind zurück in der Stammgruppe. Wer am Tisch von Hand verschoben wird, bekommt den Buchstaben bzw. die Zahl des neuen Tisches.<br>
         <b>Raum bearbeiten:</b> Gruppentische, Pult, Türen und Fenster ziehen · ⟲ ⟳ = um 22,5° drehen · 🔓 Lösen = Tische einzeln verschieben, drehen, löschen oder ergänzen, 🔗 Verbinden = wieder gemeinsam · Tische, die sich berühren, sind automatisch eine Gruppe · ✕ = löschen · blaue Leisten an den Wänden = Wand verschieben · blaues Quadrat = Größe ändern. Der Raum gilt für alle Klassen.
       </p>
     </details>
@@ -417,12 +442,22 @@ function groups(){
 /* ================= Klasse (Liste, Regeln, Plätze) ================= */
 let profile = (new URLSearchParams(location.search).get("class") || "").trim();
 const keyOf = p => PREFIX + (p || "standard");
-function freshClass(){ return {students:[], rules:[], seatOf:{}, pinned:[], useGroups:0}; }
+function freshPuzzle(){ return {on:false, topics:0, view:"home", K:0, E:0, num:{}, other:{}}; }
+/* Expertenpuzzle: seatOf = Plätze der gerade gezeigten Runde, pz.other = Plätze der anderen Runde.
+   Code = Buchstabe des Stammgruppen-Tisches + Zahl (pz.num). K = Zahl der Stammgruppen, E = Zahl der Themen. */
+function freshClass(){ return {students:[], rules:[], seatOf:{}, pinned:[], useGroups:0, pz:freshPuzzle()}; }
 let C = freshClass();
 let selected = new Set();       // markierte Namen für neue Regel
 
 function present(){ return C.students.filter(s => s.present).map(s => s.name); }
-function activeGroups(){ const gs = groups(), n = C.useGroups > 0 ? Math.min(C.useGroups, gs.length) : gs.length; return gs.slice(0, n); }
+function nActive(){
+  const G = groups().length;
+  if (C.pz.on && C.pz.K) return Math.min(C.pz.view === "exp" ? C.pz.E : C.pz.K, G);
+  return C.useGroups > 0 ? Math.min(C.useGroups, G) : G;
+}
+function activeGroups(){ return groups().slice(0, nActive()); }
+const LETTER = i => i < 26 ? String.fromCharCode(65 + i) : "Z" + (i - 25);
+const isExp = () => C.pz.on && C.pz.view === "exp";
 function groupColor(i){ return GCOLORS[i % GCOLORS.length]; }
 /* Regeln aufräumen: Namen, die nicht mehr in der Liste stehen, entfernen */
 function pruneRules(){
@@ -430,12 +465,13 @@ function pruneRules(){
   C.rules = C.rules.map(r => ({type:r.type, names:r.names.filter(n => names.has(n))})).filter(r => r.names.length >= 2);
   C.pinned = C.pinned.filter(n => names.has(n));
   for (const n in C.seatOf) if (!names.has(n)) delete C.seatOf[n];
+  for (const o of [C.pz.num, C.pz.other]) for (const n in o) if (!names.has(n)) delete o[n];
   selected = new Set([...selected].filter(n => names.has(n)));
 }
 
 /* ================= Losen ================= */
-function distribute(){
-  const P = present(), use = activeGroups(), G = use.length;
+function distribute(k){
+  const P = present(), use = k ? groups().slice(0, k) : activeGroups(), G = use.length;
   if (!P.length) return {err:"Erst eine Schülerliste eingeben (rechts unter 2)."};
   if (!G) return {err:"Im Raum steht kein Gruppentisch. Unter „Raum bearbeiten“ welche hinzufügen."};
   const seatGi = new Map(); use.forEach((g,gi) => groupSeatIds(g).forEach(s => seatGi.set(s, gi)));
@@ -512,13 +548,124 @@ function distribute(){
   return {seatOf, score:bestSc, over:best.over.length};
 }
 
+/* ================= Expertenpuzzle ================= */
+/* Passende Zahl von Stammgruppen (K) und Themen (E) suchen: möglichst jedes Thema in jeder Stammgruppe,
+   wenig Doppelungen, alle Gruppen passen an die Tische. kFix = Stammgruppen schon festgelegt. */
+function puzzlePlan(kFix){
+  const P = present().length, gs = groups(), G = Math.min(gs.length, 26);
+  if (G < 2) return {err:"Für das Expertenpuzzle braucht es mindestens 2 Gruppentische."};
+  if (P < 4) return {err:"Für das Expertenpuzzle braucht es mindestens 4 anwesende Schüler/innen."};
+  const capMin = k => Math.min(...gs.slice(0, k).map(capOf));
+  const range = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
+  const Ks = kFix ? [Math.min(kFix, G)] : C.useGroups > 0 ? [Math.max(2, Math.min(C.useGroups, G))] : range(2, G);
+  const Es = C.pz.topics > 0 ? [Math.min(C.pz.topics, G)] : range(2, G);
+  let best = null;
+  for (const K of Ks) for (const E of Es){
+    const lo = Math.floor(P/K), hi = Math.ceil(P/K), nHi = P - lo*K, nLo = K - nHi;
+    let sc = 0;
+    if (hi > capMin(K)) sc += 1e4;
+    if (Math.ceil(P/E) > capMin(E)) sc += 1e4;
+    sc += 10*(nHi*Math.max(0, E-hi) + nLo*Math.max(0, E-lo));   // Thema fehlt in einer Stammgruppe
+    sc += 3*(nHi*Math.max(0, hi-E) + nLo*Math.max(0, lo-E));    // Thema doppelt
+    sc += Math.abs(K - E);
+    if (!best || sc < best.sc) best = {K, E, sc};
+  }
+  return best;
+}
+/* Zahlen in jeder Stammgruppe verteilen: erst jedes Thema einmal, dann gleichmäßig auffüllen.
+   onlyMissing: vorhandene Zahlen (1…E) behalten. Nutzt die Stammgruppen-Plätze. */
+function assignNumbers(onlyMissing){
+  const home = isExp() ? C.pz.other : C.seatOf, sm = seatMap(), E = C.pz.E, cnt = new Array(E+1).fill(0), byG = new Map();
+  if (!onlyMissing) C.pz.num = {};
+  const ok = n => C.pz.num[n] >= 1 && C.pz.num[n] <= E;
+  present().forEach(n => { const s = home[n]; if (sm.has(s)){ const g = sm.get(s); if (!byG.has(g)) byG.set(g, []); byG.get(g).push(n); } });
+  for (const mem of byG.values()) mem.forEach(n => { if (ok(n)) cnt[C.pz.num[n]]++; });
+  [...byG.values()].sort((a,b) => b.length - a.length).forEach(mem => {
+    let used = new Set(mem.filter(ok).map(n => C.pz.num[n]));
+    shuffle(mem.filter(n => !ok(n))).forEach(n => {
+      if (used.size >= E) used = new Set();
+      let cand = [], min = Infinity;
+      for (let j = 1; j <= E; j++) if (!used.has(j)){ if (cnt[j] < min){ min = cnt[j]; cand = [j]; } else if (cnt[j] === min) cand.push(j); }
+      const j = cand[(Math.random()*cand.length)|0];
+      used.add(j); cnt[j]++; C.pz.num[n] = j;
+    });
+  });
+}
+/* Plätze der Expertenrunde: Zahl j → Gruppentisch j. Frühere Plätze am selben Tisch bleiben. */
+function buildExpertSeats(home, prev){
+  const sm = seatMap(), gs = groups(), out = {}, mem = new Map();
+  let over = 0;
+  present().forEach(n => { const j = C.pz.num[n]; if (sm.has(home[n]) && j){ if (!mem.has(j)) mem.set(j, []); mem.get(j).push(n); } });
+  for (const [j, ns] of mem){
+    const g = gs[j-1];
+    if (!g){ over += ns.length; continue; }
+    const ids = new Set(groupSeatIds(g)), taken = new Set(), rest = [];
+    ns.forEach(n => { const p = prev[n]; if (ids.has(p) && !taken.has(p)){ out[n] = p; taken.add(p); } else rest.push(n); });
+    const ds = g.desks.map(deskSeatIds);
+    const free = shuffle(ds.slice(0,2).flat()).concat(shuffle(ds.slice(2).flat())).filter(s => !taken.has(s));
+    shuffle(rest).forEach((n,k) => { if (k < free.length) out[n] = free[k]; else over++; });
+  }
+  return {seatOf:out, over};
+}
+function codeOf(n){
+  if (!C.pz.on) return "";
+  const sm = seatMap(), home = isExp() ? C.pz.other : C.seatOf;
+  let L = "", N = C.pz.num[n];
+  if (isExp()){
+    /* Buchstabe aus der Stammgruppe: Plätze der anderen Runde gegen die aktuellen Tische prüfen */
+    if (sm.has(home[n])) L = LETTER(sm.get(home[n]));
+    if (sm.has(C.seatOf[n])) N = sm.get(C.seatOf[n]) + 1;
+  } else if (sm.has(home[n])) L = LETTER(sm.get(home[n]));
+  return L && N ? L + N : "";
+}
+function setView(v, quiet){
+  if (!C.pz.on || C.pz.view === v || animating) return;
+  if (editing) toggleEdit();
+  const sm = seatMap();
+  if (v === "exp"){
+    if (!present().some(n => sm.has(C.seatOf[n]))){ setStatus("Erst „Gruppen losen“, dann in die Expertengruppen wechseln."); pulse($("status")); return; }
+    if (!C.pz.E){ const k = new Set(present().filter(n => sm.has(C.seatOf[n])).map(n => sm.get(C.seatOf[n]))).size, p = puzzlePlan(Math.max(2, k)); if (p.err){ setStatus(p.err); return; } C.pz.E = p.E; }
+    assignNumbers(true);
+    const home = C.seatOf, r = buildExpertSeats(home, C.pz.other || {});
+    C.seatOf = r.seatOf; C.pz.other = home; C.pz.view = "exp";
+    if (!quiet) setStatus(r.over ? `Expertengruppen: ${r.over} Schüler/innen haben am Tisch ihrer Expertengruppe keinen Platz (siehe „Ohne Platz“). Tische ergänzen oder weniger Themen wählen.`
+      : "Expertengruppen: Alle mit derselben Zahl sitzen zusammen. Klick auf ein Gruppenschild = zurück in die Stammgruppen.");
+  } else {
+    /* Wer in der Expertenrunde den Tisch gewechselt hat, bekommt dessen Zahl */
+    for (const n in C.seatOf) if (sm.has(C.seatOf[n])) C.pz.num[n] = sm.get(C.seatOf[n]) + 1;
+    const exp = C.seatOf; C.seatOf = C.pz.other || {}; C.pz.other = exp; C.pz.view = "home";
+    if (!quiet) setStatus("Stammgruppen: Alle sind zurück an ihrem Stammgruppen-Tisch.");
+  }
+  persist(); render(); if (!quiet) pulse($("room"));
+}
+function setPuzzle(on){
+  if (on === C.pz.on) return;
+  if (!on) setView("home", true);
+  C.pz.on = on; C.pz.K = 0;
+  if (on){
+    C.pz.view = "home";
+    const sm = seatMap(), k = new Set(present().filter(n => sm.has(C.seatOf[n])).map(n => sm.get(C.seatOf[n]))).size;
+    if (k >= 2){ const p = puzzlePlan(k); if (!p.err){ C.pz.K = k; C.pz.E = p.E; assignNumbers(false); } }
+  }
+  persist(); render();
+  setStatus(on ? (C.pz.K ? "Expertenpuzzle an: Die Codes sind verteilt. Neu losen geht mit „Gruppen losen“." : "Expertenpuzzle an: Jetzt „Gruppen losen“. Jede/r bekommt einen Code wie A3.") : "Expertenpuzzle aus.");
+}
+
 let animating = false;
 function drawGroups(){
   if (animating) return;
   if (editing) toggleEdit();
-  const r = distribute();
+  let plan = null;
+  if (C.pz.on){
+    setView("home", true);
+    plan = puzzlePlan();
+    if (plan.err){ setStatus(plan.err); pulse($("status")); return; }
+  }
+  const r = distribute(plan ? plan.K : 0);
   if (r.err){ setStatus(r.err); pulse($("status")); return; }
-  C.seatOf = r.seatOf; persist();
+  C.seatOf = r.seatOf;
+  if (plan){ C.pz.K = plan.K; C.pz.E = plan.E; C.pz.other = {}; assignNumbers(false); }
+  persist();
   render();
   /* kurzes „Mischen“ der Namen, dann das Ergebnis */
   const P = present(), cards = [...document.querySelectorAll("#room .card .name")];
@@ -533,7 +680,8 @@ function drawGroups(){
       celebrate();
       const a = analyse();
       setStatus(a.bad ? "Gelost, aber nicht alle Regeln ließen sich einhalten. Siehe „Prüfung der Regeln“ rechts." :
-        (r.over ? `Gelost. ${r.over} Schüler/innen haben keinen Platz, bitte Gruppentische hinzufügen.` : "Gruppen gelost. Alle Regeln eingehalten."));
+        (r.over ? `Gelost. ${r.over} Schüler/innen haben keinen Platz, bitte Gruppentische hinzufügen.` :
+        plan ? `Expertenpuzzle gelost: ${plan.K} Stammgruppen (A–${LETTER(plan.K-1)}), ${plan.E} Themen (1–${plan.E}). Klick auf ein Gruppenschild ⇄ = in die Expertengruppen wechseln.` : "Gruppen gelost. Alle Regeln eingehalten."));
     }
   }, 70);
 }
@@ -563,7 +711,8 @@ function analyse(){
   const gOf = n => sm.has(C.seatOf[n]) ? sm.get(C.seatOf[n]) : -1;
   const conflicts = new Set(), msgs = [];
   let bad = 0;
-  for (const r of C.rules){
+  if (isExp()) msgs.push({c:"i", t:"🧩 Expertenrunde: Die Regeln gelten nur für die Stammgruppen."});
+  else for (const r of C.rules){
     const m = r.names.filter(n => Pset.has(n) && gOf(n) >= 0);
     if (r.type === "apart"){
       for (let x = 0; x < m.length; x++) for (let y = x+1; y < m.length; y++){
@@ -583,12 +732,22 @@ function analyse(){
   const seated = P.filter(n => gOf(n) >= 0), unplaced = P.length - seated.length;
   const sumCap = gs => gs.reduce((a,g) => a + capOf(g), 0), cap = sumCap(activeGroups()), GS = groups(), all = sumCap(GS);
   if (P.length > all) msgs.push({c:"w", t:`${P.length} Anwesende, aber nur ${all} Plätze. Bitte Gruppentische oder Tische hinzufügen.`});
-  else if (P.length > cap) msgs.push({c:"w", t:`${P.length} Anwesende passen nicht an ${activeGroups().length} Gruppen (${cap} Plätze). Oben mehr Gruppen wählen.`});
+  else if (P.length > cap && !isExp()) msgs.push({c:"w", t:`${P.length} Anwesende passen nicht an ${activeGroups().length} Gruppen (${cap} Plätze). Oben mehr Gruppen wählen.`});
   if (seated.length && unplaced) msgs.push({c:"w", t:`${unplaced} anwesende Schüler/in(nen) ohne Platz.`});
   if (seated.length){
     const sizes = GS.map((_,gi) => seated.filter(n => gOf(n) === gi).length).filter(v => v > 0);
     if (!msgs.some(m => m.c === "w")) msgs.unshift({c:"g", t:"Alle Regeln eingehalten."});
-    msgs.push({c:"i", t:`Gruppengrößen: ${sizes.join(", ")}`});
+    msgs.push({c:"i", t:`${isExp() ? "Größe der Expertengruppen" : C.pz.on ? "Größe der Stammgruppen" : "Gruppengrößen"}: ${sizes.join(", ")}`});
+    if (C.pz.on && !isExp() && C.pz.E){
+      msgs.push({c:"i", t:`🧩 Expertenpuzzle: ${C.pz.E} Themen (1–${C.pz.E}).`});
+      GS.forEach((_,gi) => {
+        const nums = seated.filter(n => gOf(n) === gi).map(n => C.pz.num[n]).filter(Boolean);
+        if (!nums.length) return;
+        const miss = [], dbl = [];
+        for (let j = 1; j <= C.pz.E; j++){ const c = nums.filter(x => x === j).length; if (!c) miss.push(j); else if (c > 1) dbl.push(j); }
+        if (miss.length || dbl.length) msgs.push({c:"i", t:`Stammgruppe ${LETTER(gi)}: ${[miss.length ? `Thema ${miss.join(", ")} fehlt` : "", dbl.length ? `Thema ${dbl.join(", ")} doppelt` : ""].filter(Boolean).join(", ")}.`});
+      });
+    }
   }
   const absent = C.students.length - P.length;
   if (C.students.length) msgs.push({c:"i", t:`${P.length} anwesend${absent ? `, ${absent} fehlen` : ""} · ${GS.length} Gruppentische mit zusammen ${all} Plätzen.`});
@@ -603,13 +762,15 @@ function ruleIcons(n){
   return (w ? "🤝" : "") + (a ? "🚫" : "");
 }
 function cardHtml(n, conflict, color){
+  const code = codeOf(n);
   return `<div class="card${conflict ? " conflict" : ""}${C.pinned.includes(n) ? " locked" : ""}" data-name="${esc(n)}"${color ? ` style="--gc:${color}"` : ""}>
-    <span class="pin" title="Platz beim Losen behalten">📌</span><div class="name" title="${esc(n)}">${esc(n)}</div><span class="tags">${ruleIcons(n)}</span></div>`;
+    ${code ? `<span class="code" title="Stammgruppe ${code.replace(/\d+$/, "")}, Expertengruppe ${code.replace(/^\D+/, "")}">${code}</span>` : ""}<span class="pin" title="Platz beim Losen behalten">📌</span><div class="name" title="${esc(n)}">${esc(n)}</div><span class="tags">${ruleIcons(n)}</span></div>`;
 }
 function render(){
   const room = $("room");
   room.style.width = RW()+"px"; room.style.height = RH()+"px";
   room.classList.toggle("editing", editing);
+  room.classList.toggle("pzview", isExp());
   const P = present(), Pset = new Set(P), sm = seatMap();
   /* ungültige Plätze (gelöschter Tisch, fehlt heute) entfernen */
   const occ = {};
@@ -624,8 +785,10 @@ function render(){
     const gtools = !g.loose
       ? `<button data-act="grotl" title="Gruppentisch um 22,5° nach links drehen">⟲</button><button data-act="grotr" title="Gruppentisch um 22,5° nach rechts drehen">⟳</button><button data-act="loose" title="Tische voneinander lösen, um sie einzeln zu verschieben, zu drehen und neu zusammenzustellen">🔓 Lösen</button>`
       : `<button data-act="join" title="Fertig: Die Tische bewegen und drehen sich dann wieder gemeinsam">🔗 Verbinden</button><button data-act="gadd" title="Einen weiteren Tisch (2 Plätze) dazustellen">+ Tisch</button>`;
+    const gname = !C.pz.on ? `Gruppe ${gi+1}` : isExp() ? `Expertengruppe ${gi+1}` : `Stammgruppe ${LETTER(gi)}`;
+    const sw = C.pz.on ? `<button class="pzsw" title="${isExp() ? "Alle zurück in ihre Stammgruppen" : "Alle wechseln in ihre Expertengruppen: alle mit der 1 an Tisch 1, mit der 2 an Tisch 2 …"}">⇄ ${isExp() ? LETTER(gi) : gi+1}</button>` : "";
     h += `<div class="gtable${used ? "" : " unused"}${g.loose ? " loose" : ""}" data-gi="${gi}" style="--gc:${col}">
-      <div class="glabel" style="left:${b.minX}px;top:${b.minY - 40}px" title="Hier ziehen, um alle Tische der Gruppe zu verschieben"><span class="gn">Gruppe ${gi+1}</span><span class="gc">${used ? cnt + "/" + capOf(g) : "nicht besetzt"}</span>
+      <div class="glabel" style="left:${b.minX}px;top:${b.minY - 40}px" title="Hier ziehen, um alle Tische der Gruppe zu verschieben"><span class="gn">${gname}</span>${sw}<span class="gc">${used ? cnt + "/" + capOf(g) : "nicht besetzt"}</span>
         <span class="gtools">${gtools}<button data-act="gdel" title="Alle Tische dieser Gruppe löschen">✕</button></span></div>`;
     for (const d of g.desks){
       const [s0, s1] = deskSeatIds(d);
@@ -646,13 +809,25 @@ function render(){
   $("unplaced").innerHTML = un.length ? un.map(n => cardHtml(n, false, "")).join("") :
     `<div class="hint">${P.length ? "Alle sitzen. Karte hierher ziehen, um sie vom Tisch zu nehmen." : "Noch keine Liste eingegeben."}</div>`;
   $("warnings").innerHTML = msgs.map(m => `<div class="${m.c}">${esc(m.t)}</div>`).join("") || `<div class="i">Schülerliste eingeben, um zu beginnen.</div>`;
-  $("printTitle").textContent = "Gruppen" + (profile ? " – Klasse " + profile : "") + " – " + new Date().toLocaleDateString("de-DE");
-  renderGroupSelect(); renderRoster(); renderRules();
+  $("printTitle").textContent = (!C.pz.on ? "Gruppen" : isExp() ? "Expertengruppen" : "Stammgruppen") + (profile ? " – Klasse " + profile : "") + " – " + new Date().toLocaleDateString("de-DE");
+  renderGroupSelect(); renderPuzzleBar(); renderRoster(); renderRules();
   applyScale();
+}
+function renderPuzzleBar(){
+  const on = C.pz.on, G = Math.min(groups().length, 26);
+  $("btnPuzzle").classList.toggle("on", on);
+  $("pzTools").classList.toggle("show", on);
+  $("useGroupsLbl").textContent = on ? "Stammgruppen:" : "Gruppen:";
+  if (!on) return;
+  $("pzHome").classList.toggle("on", !isExp()); $("pzExp").classList.toggle("on", isExp());
+  const sel = $("pzTopics");
+  let o = `<option value="0">auto${C.pz.E && !C.pz.topics ? ` (${C.pz.E})` : ""}</option>`;
+  for (let i = 2; i <= Math.max(2, G); i++) o += `<option value="${i}">${i}</option>`;
+  sel.innerHTML = o; sel.value = String(C.pz.topics && C.pz.topics <= G ? C.pz.topics : 0);
 }
 function renderGroupSelect(){
   const sel = $("useGroups"), G = groups().length;
-  let o = `<option value="0">alle (${G})</option>`;
+  let o = `<option value="0">${C.pz.on ? `auto${C.pz.K && !C.useGroups ? ` (${C.pz.K})` : ""}` : `alle (${G})`}</option>`;
   for (let i = G-1; i >= 1; i--) o += `<option value="${i}">${i}</option>`;
   sel.innerHTML = o;
   sel.value = String(C.useGroups > 0 && C.useGroups < G ? C.useGroups : 0);
@@ -726,7 +901,7 @@ function applyScale(){
 let drag = null;
 document.addEventListener("pointerdown", e => {
   if (e.button !== 0 || animating) return;
-  if (e.target.closest(".desktools button") || e.target.closest(".otools button") || e.target.closest(".gtools button")) return;
+  if (e.target.closest(".desktools button") || e.target.closest(".otools button") || e.target.closest(".gtools button") || e.target.closest(".pzsw")) return;
   const card = e.target.closest(".card[data-name]");
   if (editing && e.target.closest("#room")){
     const rg = e.target.closest(".rgrip");
@@ -893,6 +1068,7 @@ $("btnResetRoom").onclick = () => {
   R = freshRoom(); saveRoom(); fitMode = true; render();
 };
 $("room").addEventListener("click", e => {
+  if (e.target.closest(".pzsw")){ setView(isExp() ? "home" : "exp"); return; }
   const ob = e.target.closest(".otools button");
   if (ob){ const id = ob.closest(".open").dataset.open; R.openings = R.openings.filter(o => o.id !== id); saveRoom(); render(); return; }
   const b = e.target.closest(".desktools button, .gtools button"); if (!b) return;
@@ -936,7 +1112,25 @@ $("btnClearSeats").onclick = () => {
   for (const n in C.seatOf) if (!C.pinned.includes(n)) delete C.seatOf[n];
   persist(); render(); setStatus("Tische geleert (fixierte 📌 bleiben sitzen).");
 };
-$("useGroups").onchange = e => { C.useGroups = +e.target.value; persist(); render(); };
+$("useGroups").onchange = e => {
+  C.useGroups = +e.target.value;
+  if (C.pz.on){ setView("home", true); C.pz.K = 0; setStatus("Neue Zahl der Stammgruppen: Zum Anwenden „Gruppen losen“ klicken."); }
+  persist(); render();
+};
+$("btnPuzzle").onclick = () => setPuzzle(!C.pz.on);
+$("pzHome").onclick = () => setView("home");
+$("pzExp").onclick = () => setView("exp");
+$("pzTopics").onchange = e => {
+  C.pz.topics = +e.target.value;
+  /* Stammgruppen bleiben, nur die Zahlen werden neu verteilt */
+  const wasExp = isExp(); setView("home", true);
+  const sm = seatMap(), k = new Set(present().filter(n => sm.has(C.seatOf[n])).map(n => sm.get(C.seatOf[n]))).size;
+  if (k >= 2){ const p = puzzlePlan(k); if (!p.err){ C.pz.E = p.E; C.pz.other = {}; assignNumbers(false); } }
+  else C.pz.E = 0;
+  persist(); render();
+  if (wasExp && k >= 2) setView("exp");
+  else setStatus(k >= 2 ? `Jetzt ${C.pz.E} Themen: Die Zahlen wurden neu verteilt, die Stammgruppen bleiben.` : "Themenzahl gespeichert. Jetzt „Gruppen losen“.");
+};
 $("roster").addEventListener("change", e => {
   const cb = e.target.closest("input[data-i]"); if (!cb) return;
   const s = C.students[+cb.dataset.i]; s.present = cb.checked;
@@ -968,7 +1162,8 @@ $("sampleBtn").onclick = () => {
 };
 $("clearBtn").onclick = () => {
   if (C.students.length && !confirm("Liste, Regeln und Gruppen dieser Klasse leeren?")) return;
-  C = Object.assign(freshClass(), {useGroups:C.useGroups}); selected.clear(); namesInput.value = ""; $("importBox").classList.remove("show");
+  const old = C.pz;
+  C = Object.assign(freshClass(), {useGroups:C.useGroups}); C.pz.on = old.on; C.pz.topics = old.topics; selected.clear(); namesInput.value = ""; $("importBox").classList.remove("show");
   persist(); render();
 };
 document.addEventListener("keydown", e => {
@@ -1172,6 +1367,12 @@ function restore(){
     }
     if (Array.isArray(d.pinned)) C.pinned = d.pinned.map(String);
     C.useGroups = +d.useGroups || 0;
+    if (d.pz && typeof d.pz === "object"){
+      const z = d.pz, obj = o => (o && typeof o === "object") ? o : {};
+      C.pz = {on:!!z.on, topics:+z.topics || 0, view: z.view === "exp" ? "exp" : "home", K:+z.K || 0, E:+z.E || 0, num:{}, other:{}};
+      for (const n in obj(z.num)) C.pz.num[n] = +z.num[n] || 0;
+      for (const n in obj(z.other)) C.pz.other[n] = String(z.other[n]);
+    }
     pruneRules();
     namesInput.value = C.students.map(s => s.name).join("\n");
     return true;
