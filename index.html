@@ -189,6 +189,50 @@ body.dragging #drop{border-color:var(--accent);background:#f0f4ff}
   #printTitle{display:block;font-size:18px;font-weight:700;margin:0 0 6px}
   #stageWrap{overflow:visible;padding:0}
 }
+/* Schülersicht: Plan um 180° gedreht (wie die Klasse nach vorne schaut, z. B. am Beamer), Schrift bleibt lesbar */
+.vseg{display:inline-flex}
+.vseg button{border-radius:0;font-weight:600}
+.vseg button:first-child{border-radius:6px 0 0 6px}
+.vseg button:last-child{border-radius:0 6px 6px 0;border-left:none}
+.vseg button.on{background:#2f5bd3;border-color:#2f5bd3;color:#fff}
+body.sview #room .card,body.sview #pult,body.sview .open .lbl{transform:rotate(180deg)}
+body.sview .seat.empty::after{transform:rotate(calc(var(--cr,0deg) + 180deg))}
+body.sview .glabel{transform:rotate(180deg);transform-origin:0 0}
+/* Vollbild = Ansichtsmodus */
+#viewBar{display:none;position:fixed;top:6px;right:8px;z-index:1500;gap:8px;align-items:center;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:3px 4px 3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#viewBar #vClock{font-variant-numeric:tabular-nums;font-size:18px;font-weight:700}
+body.viewmode header,body.viewmode #side{display:none}
+body.viewmode #viewBar{display:flex}
+body.viewmode #stageWrap{padding:2px;overflow:hidden}
+body.viewmode #room{pointer-events:none}
+body.viewmode #timerPanel{right:16px}
+#vTimer.run{background:#e6eeff;border-color:var(--accent);font-variant-numeric:tabular-nums}
+#vTimer.done{background:var(--red);border-color:var(--red);color:#fff}
+/* Timer */
+#timerPanel{position:fixed;z-index:60;right:380px;bottom:16px;width:340px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:none;flex-direction:column;user-select:none}
+#timerPanel.show{display:flex}
+#timerPanel .thead{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);cursor:move;background:#f7f8fa;border-radius:10px 10px 0 0}
+#timerPanel .thead b{flex:1}
+#timerPanel .thead button{padding:2px 8px}
+#tDisplay{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1;padding:8px 0 2px;color:var(--ink);cursor:default}
+#tBar{height:6px;background:#e3e7ef;margin:0 12px;border-radius:3px;overflow:hidden}
+#tBar div{height:100%;width:100%;background:var(--accent);transition:width .25s linear}
+#timerPanel .tbody{padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px}
+#timerPanel .trow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+#timerPanel input[type=number]{width:56px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;text-align:right}
+#timerPanel .pre button{padding:3px 8px;font-size:13px}
+#timerPanel.warn #tDisplay{color:#d9822b}
+#timerPanel.warn #tBar div{background:#d9822b}
+#timerPanel.done #tDisplay{color:var(--red);animation:tblink 1s steps(2,start) infinite}
+#timerPanel.done{border-color:var(--red);box-shadow:0 0 0 4px rgba(229,57,53,.35),0 8px 24px rgba(0,0,0,.18)}
+#timerPanel.big{width:460px}
+#timerPanel.big #tDisplay{font-size:120px}
+#tSound.off{color:var(--muted)}
+#btnTimer.run{background:#e6eeff;border-color:var(--accent);font-variant-numeric:tabular-nums}
+#btnTimer.done{background:var(--red);border-color:var(--red);color:#fff}
+@keyframes tblink{to{visibility:hidden}}
+@media print{#timerPanel{display:none!important}}
+@media(max-width:900px){#timerPanel{right:16px}}
 </style>
 </head>
 <body>
@@ -218,6 +262,11 @@ body.dragging #drop{border-color:var(--accent);background:#f0f4ff}
       <button id="btnAddWindow">+ Fenster</button>
       <button id="btnResetRoom" class="danger">Standardraum</button>
     </span>
+    <span class="sep"></span>
+    <span class="vseg" role="group" aria-label="Ansicht des Sitzplans"><button data-sv="0" title="Lehrersicht: Pult unten – so, wie du vom Pult aus in die Klasse schaust">👩‍🏫 Lehrersicht</button><button data-sv="1" title="Schülersicht für den Beamer: alles um 180° gedreht, Pult oben, links und rechts vertauscht – so, wie die Klasse nach vorne schaut">🎓 Schülersicht</button></span>
+    <span class="sep"></span>
+    <button id="btnView" title="Vollbild: nur den Sitzplan groß anzeigen (Ansichtsmodus, Esc beendet)">⛶ Vollbild</button>
+    <button id="btnTimer" title="Timer mit einstellbarer Zeit und Signalton ein- oder ausblenden">⏱ Timer</button>
     <span class="sep"></span>
     <button id="zoomOut" title="Verkleinern">−</button>
     <button id="zoomFit" title="An Fenster anpassen">Einpassen</button>
@@ -299,6 +348,8 @@ body.dragging #drop{border-color:var(--accent);background:#f0f4ff}
         <b>Losen:</b> „Gruppen losen“ verteilt alle anwesenden Schüler/innen zufällig und möglichst gleichmäßig auf die Gruppentische und hält dabei die Regeln ein. Unter <b>Gruppen</b> lässt sich einstellen, wie viele Tische besetzt werden.<br>
         <b>Von Hand:</b> Namenskarte ziehen = Platz tauschen · 📌 = Platz beim nächsten Losen behalten · Karte nach „Ohne Platz“ ziehen = vom Tisch nehmen.<br>
         <b>🧩 Expertenpuzzle:</b> Knopf oben einschalten, dann „Gruppen losen“. Jede/r bekommt einen Code wie <b>A3</b>: Buchstabe = Stammgruppe, Zahl = Thema bzw. Expertengruppe. Anzahl der Stammgruppen (oben „Stammgruppen“) und Themen wählt das Tool automatisch passend zur Klasse, beides lässt sich auch selbst einstellen. Ein Klick auf ein Gruppenschild am Tisch (⇄) oder oben auf „Expertengruppen“ setzt alle in ihre Expertengruppe: Alle mit der 1 gehen an Tisch 1, alle mit der 2 an Tisch 2 usw. Noch ein Klick, und alle sind zurück in der Stammgruppe. Wer am Tisch von Hand verschoben wird, bekommt den Buchstaben bzw. die Zahl des neuen Tisches.<br>
+        <b>⛶ Vollbild:</b> zeigt nur den Sitzplan bildschirmfüllend, z. B. für den Beamer. Oben rechts bleiben Uhr, 🎲 Losen, ⏱ Timer und Lehrer-/Schülersicht. Esc oder „Vollbild beenden“ schließt ihn.<br>
+        <b>⏱ Timer:</b> Knopf oben öffnet den Timer. Zeit in Minuten/Sekunden eintragen oder eine Schnellwahl antippen, dann ▶ Start. 🔔/🔕 schaltet den Signalton am Ende ein und aus, ⤢ macht die Anzeige groß für den Beamer. Das Fenster lässt sich am Kopf verschieben; ausgeblendet läuft der Timer oben im Knopf weiter.<br>
         <b>Raum bearbeiten:</b> Gruppentische, Pult, Türen und Fenster ziehen · ⟲ ⟳ = um 22,5° drehen · 🔓 Lösen = Tische einzeln verschieben, drehen, löschen oder ergänzen, 🔗 Verbinden = wieder gemeinsam · Tische, die sich berühren, sind automatisch eine Gruppe · ✕ = löschen · blaue Leisten an den Wänden = Wand verschieben · blaues Quadrat = Größe ändern. Der Raum gilt für alle Klassen.
       </p>
     </details>
@@ -309,6 +360,31 @@ body.dragging #drop{border-color:var(--accent);background:#f0f4ff}
       <a href="lizenzen.html">Lizenzen</a>
     </div>
   </aside>
+</div>
+<div id="viewBar"><span id="vClock">--:--</span><button id="vDraw" title="Gruppen neu losen">🎲 Losen</button><button id="vTimer" title="Timer ein-/ausblenden">⏱ Timer</button><span class="vseg" role="group" aria-label="Ansicht des Sitzplans"><button data-sv="0" title="Lehrersicht: Pult unten – so, wie du vom Pult aus in die Klasse schaust">👩‍🏫 Lehrersicht</button><button data-sv="1" title="Schülersicht für den Beamer: alles um 180° gedreht, Pult oben, links und rechts vertauscht – so, wie die Klasse nach vorne schaut">🎓 Schülersicht</button></span><button id="btnViewEnd" title="Vollbild beenden (Esc)">✕ Vollbild beenden</button></div>
+<div id="timerPanel" role="dialog" aria-label="Timer">
+  <div class="thead" id="tHead" title="Zum Verschieben hier ziehen">
+    <b>⏱ Timer</b>
+    <button id="tSound" title="Signalton am Ende ein-/ausschalten">🔔 Ton an</button>
+    <button id="tBig" title="Große Anzeige (z. B. für den Beamer)">⤢</button>
+    <button id="tClose" title="Timer ausblenden (läuft weiter)">✕</button>
+  </div>
+  <div id="tDisplay" aria-live="off">05:00</div>
+  <div id="tBar"><div></div></div>
+  <div class="tbody">
+    <div class="trow">
+      <input type="number" id="tMin" min="0" max="180" value="5" aria-label="Minuten"> <span>min</span>
+      <input type="number" id="tSec" min="0" max="59" step="5" value="0" aria-label="Sekunden"> <span>s</span>
+    </div>
+    <div class="trow pre">
+      <button data-m="1">1</button><button data-m="2">2</button><button data-m="3">3</button><button data-m="5">5</button><button data-m="10">10</button><button data-m="15">15</button><button data-m="20">20</button><button data-m="30">30</button><span class="small muted">min</span>
+    </div>
+    <div class="trow">
+      <button class="primary big" id="tStart">▶ Start</button>
+      <button id="tReset" title="Zurück auf die eingestellte Zeit">↺ Zurück</button>
+      <button id="tPlus" title="Eine Minute dazu">+1 min</button>
+    </div>
+  </div>
 </div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
@@ -756,6 +832,9 @@ function analyse(){
 
 /* ================= Darstellung ================= */
 let scale = 1, fitMode = true, editing = false;
+const SVKEY = "gruppentisch_sicht";   /* Lehrersicht/Schülersicht merken */
+let sview = false; try{ sview = localStorage.getItem(SVKEY) === "1"; }catch(e){}
+document.body.classList.toggle("sview", sview);
 function ruleIcons(n){
   let w = false, a = false;
   for (const r of C.rules) if (r.names.includes(n)){ if (r.type === "with") w = true; else a = true; }
@@ -788,7 +867,7 @@ function render(){
     const gname = !C.pz.on ? `Gruppe ${gi+1}` : isExp() ? `Expertengruppe ${gi+1}` : `Stammgruppe ${LETTER(gi)}`;
     const sw = C.pz.on ? `<button class="pzsw" title="${isExp() ? "Alle zurück in ihre Stammgruppen" : "Alle wechseln in ihre Expertengruppen: alle mit der 1 an Tisch 1, mit der 2 an Tisch 2 …"}">⇄ ${isExp() ? LETTER(gi) : gi+1}</button>` : "";
     h += `<div class="gtable${used ? "" : " unused"}${g.loose ? " loose" : ""}" data-gi="${gi}" style="--gc:${col}">
-      <div class="glabel" style="left:${b.minX}px;top:${b.minY - 40}px" title="Hier ziehen, um alle Tische der Gruppe zu verschieben"><span class="gn">${gname}</span>${sw}<span class="gc">${used ? cnt + "/" + capOf(g) : "nicht besetzt"}</span>
+      <div class="glabel" style="${sview ? `left:${b.maxX}px;top:${b.maxY + 40}px` : `left:${b.minX}px;top:${b.minY - 40}px`}" title="Hier ziehen, um alle Tische der Gruppe zu verschieben"><span class="gn">${gname}</span>${sw}<span class="gc">${used ? cnt + "/" + capOf(g) : "nicht besetzt"}</span>
         <span class="gtools">${gtools}<button data-act="gdel" title="Alle Tische dieser Gruppe löschen">✕</button></span></div>`;
     for (const d of g.desks){
       const [s0, s1] = deskSeatIds(d);
@@ -890,9 +969,11 @@ function roomPoint(e){
 }
 function applyScale(){
   const wrap = $("stageWrap");
-  if (fitMode) scale = Math.min((wrap.clientWidth-24)/(RW()+16), (wrap.clientHeight-24)/(RH()+16));
+  const pad = document.body.classList.contains("viewmode") ? 6 : 24;
+  if (fitMode) scale = Math.min((wrap.clientWidth-pad)/(RW()+16), (wrap.clientHeight-pad)/(RH()+16));
   scale = Math.max(0.15, Math.min(2, scale));
-  $("room").style.transform = `scale(${scale})`;
+  const rm = $("room");   /* Schülersicht: um 180° gedreht (transform-origin oben links, daher zurückschieben) */
+  rm.style.transform = sview ? `scale(${scale}) translate(${rm.offsetWidth}px,${rm.offsetHeight}px) rotate(180deg)` : `scale(${scale})`;
   $("stageInner").style.width = (RW()+16)*scale + "px";
   $("stageInner").style.height = (RH()+16)*scale + "px";
 }
@@ -1039,6 +1120,7 @@ function moveStudent(name, seatId){
 
 /* ================= Raum bearbeiten ================= */
 function toggleEdit(){
+  if (!editing && sview) setSview(false);   /* Raum bearbeiten nur in der Lehrersicht */
   editing = !editing;
   $("btnEdit").classList.toggle("on", editing);
   $("btnEdit").textContent = editing ? "✔ Bearbeiten beenden" : "✏️ Raum bearbeiten";
@@ -1097,9 +1179,42 @@ $("room").addEventListener("click", e => {
   }
   saveRoom(); render();
 });
+/* Lehrersicht / Schülersicht (Beamer): Raum um 180° drehen, Namen bleiben lesbar; Bearbeiten nur in der Lehrersicht */
+function setSview(on){
+  if (on && editing) toggleEdit();
+  sview = on;
+  try{ localStorage.setItem(SVKEY, on ? "1" : "0"); }catch(e){}
+  document.body.classList.toggle("sview", on);
+  document.querySelectorAll("[data-sv]").forEach(b => b.classList.toggle("on", (b.dataset.sv === "1") === on));
+  render();
+}
+document.querySelectorAll("[data-sv]").forEach(b => { b.onclick = () => setSview(b.dataset.sv === "1"); b.classList.toggle("on", (b.dataset.sv === "1") === sview); });
 $("zoomIn").onclick = () => { fitMode = false; scale *= 1.15; applyScale(); };
 $("zoomOut").onclick = () => { fitMode = false; scale /= 1.15; applyScale(); };
 $("zoomFit").onclick = () => { fitMode = true; applyScale(); };
+/* Vollbild = Ansichtsmodus: nur der Sitzplan, so groß wie möglich, ohne Bearbeiten */
+let preViewFit = true, preViewScale = 1;
+function setView(on){
+  if (on === document.body.classList.contains("viewmode")) return;
+  if (on){
+    if (editing) toggleEdit();
+    preViewFit = fitMode; preViewScale = scale;
+    document.body.classList.add("viewmode"); fitMode = true;
+    const el = document.documentElement;
+    if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
+  } else {
+    document.body.classList.remove("viewmode"); fitMode = preViewFit; scale = preViewScale;
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+  applyScale();
+}
+$("btnView").onclick = () => setView(true);
+$("btnViewEnd").onclick = () => setView(false);
+$("vDraw").onclick = () => drawGroups();
+$("vTimer").onclick = () => $("btnTimer").click();
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setView(false); else applyScale(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("viewmode")) setView(false); });
+(function clock(){ $("vClock").textContent = new Date().toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}); setTimeout(clock, 1000); })();
 window.addEventListener("resize", applyScale);
 $("btnPrint").onclick = () => window.print();
 let preScale = null, preFit = null;
@@ -1399,6 +1514,110 @@ renderProfiles();
 restore();
 $("listSec").open = !C.students.length;
 render();
+</script>
+<script>
+/* ================= Timer mit Signalton ================= */
+(function(){
+  "use strict";
+  const KEY = "gruppentisch_timer";
+  const g = id => document.getElementById(id);
+  const P = g("timerPanel"), D = g("tDisplay"), BAR = g("tBar").firstElementChild, BTN = g("btnTimer");
+  const inM = g("tMin"), inS = g("tSec"), bStart = g("tStart"), bSound = g("tSound");
+  let st = {m:5, s:0, sound:true, big:false, x:null, y:null};
+  try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
+  let total = 0, left = 0, end = 0, running = false, done = false, tick = null, alarm = null;
+
+  const fmt = ms => { const t = Math.max(0, Math.ceil(ms/1000)), h = Math.floor(t/3600), m = Math.floor(t/60)%60, s = t%60;
+    return (h ? h + ":" + String(m).padStart(2,"0") : String(m).padStart(2,"0")) + ":" + String(s).padStart(2,"0"); };
+  function setDur(){
+    let m = Math.min(180, Math.max(0, parseInt(inM.value,10) || 0)), s = Math.min(59, Math.max(0, parseInt(inS.value,10) || 0));
+    if (!m && !s) s = 0;
+    st.m = m; st.s = s; save();
+    total = left = (m*60 + s) * 1000;
+  }
+  function show(){
+    const ms = running ? end - Date.now() : left;
+    D.textContent = fmt(ms);
+    BAR.style.width = total ? Math.max(0, Math.min(100, ms/total*100)) + "%" : "0%";
+    P.classList.toggle("warn", running && ms <= 10000 && ms > 0);
+    P.classList.toggle("done", done);
+    bStart.textContent = running ? "⏸ Pause" : (left < total && left > 0 ? "▶ Weiter" : "▶ Start");
+    BTN.classList.toggle("run", running || (left > 0 && left < total));
+    BTN.classList.toggle("done", done);
+    BTN.textContent = done ? "⏱ Zeit um!" : (running || (left > 0 && left < total)) ? "⏱ " + fmt(ms) : "⏱ Timer";
+    const V = g("vTimer"); if (V){ V.textContent = BTN.textContent; V.className = BTN.className; }
+  }
+  function soundBtn(){ bSound.textContent = st.sound ? "🔔 Ton an" : "🔕 Ton aus"; bSound.classList.toggle("off", !st.sound); }
+
+  /* Ton mit Web Audio (kein Download nötig) */
+  let ac = null;
+  function audio(){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch(e){ ac = null; } return ac; }
+  function tone(freq, at, dur, vol){
+    const a = audio(); if (!a) return;
+    const o = a.createOscillator(), gn = a.createGain(), t = a.currentTime + at;
+    o.type = "sine"; o.frequency.value = freq;
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(gn).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function gong(){ [0, 0.45, 0.9].forEach(d => { tone(880, d, 0.9, 0.35); tone(1320, d, 0.6, 0.12); }); tone(660, 1.35, 1.6, 0.4); tone(990, 1.35, 1.2, 0.15); }
+  function ring(){ if (!st.sound) return; gong(); let n = 1; clearInterval(alarm); alarm = setInterval(() => { if (!done || !st.sound || n >= 3){ clearInterval(alarm); return; } gong(); n++; }, 3200); }
+
+  function start(){
+    audio();   /* Ton beim Klick freischalten (Browser-Regel) */
+    if (done || left <= 0){ setDur(); done = false; }
+    if (left <= 0) return;
+    end = Date.now() + left; running = true;
+    clearInterval(tick); tick = setInterval(step, 200); show();
+  }
+  function pause(){ left = Math.max(0, end - Date.now()); running = false; clearInterval(tick); show(); }
+  function step(){
+    if (end - Date.now() <= 0){ running = false; left = 0; done = true; clearInterval(tick); P.classList.add("show"); show(); ring(); return; }
+    show();
+  }
+  function reset(){ running = false; done = false; clearInterval(tick); clearInterval(alarm); setDur(); show(); }
+
+  bStart.addEventListener("click", () => running ? pause() : start());
+  g("tReset").addEventListener("click", reset);
+  g("tPlus").addEventListener("click", () => {
+    if (done){ done = false; clearInterval(alarm); total = left = 60000; start(); return; }
+    if (running){ end += 60000; total += 60000; } else { left += 60000; total = Math.max(total, left); }
+    show();
+  });
+  P.querySelectorAll(".pre button").forEach(b => b.addEventListener("click", () => { inM.value = b.dataset.m; inS.value = 0; reset(); }));
+  [inM, inS].forEach(i => {
+    i.addEventListener("change", () => { if (!running) reset(); else { setDur(); show(); } });
+    i.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); i.blur(); if (!running) { reset(); start(); } } });
+  });
+  bSound.addEventListener("click", () => { st.sound = !st.sound; save(); soundBtn(); if (st.sound) tone(880, 0, 0.5, 0.3); else clearInterval(alarm); });
+  g("tBig").addEventListener("click", () => { st.big = !st.big; save(); P.classList.toggle("big", st.big); place(); });
+  g("tClose").addEventListener("click", () => { P.classList.remove("show"); if (done){ done = false; clearInterval(alarm); reset(); } });
+  BTN.addEventListener("click", () => {
+    if (done){ done = false; clearInterval(alarm); reset(); P.classList.add("show"); return; }
+    P.classList.toggle("show"); place();
+  });
+  D.addEventListener("dblclick", () => running ? pause() : start());
+
+  /* Verschieben am Kopf */
+  function place(){
+    if (st.x == null) return;
+    const w = P.offsetWidth || 300, h = P.offsetHeight || 200;
+    P.style.left = Math.max(0, Math.min(innerWidth - w, st.x)) + "px";
+    P.style.top = Math.max(0, Math.min(innerHeight - h, st.y)) + "px";
+    P.style.right = "auto"; P.style.bottom = "auto";
+  }
+  g("tHead").addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    const r = P.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    const mv = ev => { st.x = ev.clientX - dx; st.y = ev.clientY - dy; place(); };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); save(); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up); e.preventDefault();
+  });
+  addEventListener("resize", place);
+
+  inM.value = st.m; inS.value = st.s; P.classList.toggle("big", !!st.big);
+  setDur(); soundBtn(); show();
+})();
 </script>
 <script>/* Lokal (Datei im Ordner) andere Links nutzen als online */if(location.protocol==="file:")document.querySelectorAll("a[data-local]").forEach(function(a){a.href=a.getAttribute("data-local")});</script>
 </body>
